@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedScan AI — Medical Image Classifier</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f2ed;
+    --surface: #ffffff;
+    --surface2: #faf8f5;
+    --ink: #1a1612;
+    --ink2: #5c5248;
+    --ink3: #9c9188;
+    --accent: #c94f2a;
+    --accent2: #e8753d;
+    --teal: #1d6b5e;
+    --teal-light: #e1f5ee;
+    --amber: #b87516;
+    --amber-light: #fef3e2;
+    --red: #c02020;
+    --red-light: #fdeaea;
+    --border: rgba(26,22,18,0.1);
+    --border2: rgba(26,22,18,0.06);
+    --shadow: 0 2px 20px rgba(26,22,18,0.08);
+    --shadow-lg: 0 8px 40px rgba(26,22,18,0.14);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    color: white;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+    color: white;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .header-badge {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 60px);
+  }
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem;
+    overflow-y: auto;
+  }
+
+  .main {
+    padding: 2rem;
+    overflow-y: auto;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: var(--surface2);
+    margin-bottom: 1.5rem;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: #fff8f5;
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .upload-icon {
+    width: 48px; height: 48px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 20px;
+  }
+
+  .upload-zone h3 {
+    font-size: 15px; font-weight: 600; margin-bottom: 4px;
+  }
+
+  .upload-zone p {
+    font-size: 12px; color: var(--ink3);
+  }
+
+  /* URL INPUT */
+  .url-row {
+    display: flex; gap: 8px; margin-bottom: 1.5rem;
+  }
+
+  .url-row input {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .url-row input:focus { border-color: var(--accent); }
+  .url-row input::placeholder { color: var(--ink3); }
+
+  .btn {
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: #b54325; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink2);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { background: var(--surface2); }
+
+  /* PREVIEW */
+  #preview-wrap { margin-bottom: 1.5rem; display: none; }
+
+  #preview-wrap img {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    max-height: 200px;
+    object-fit: contain;
+    background: #000;
+  }
+
+  .preview-label {
+    font-size: 11px;
+    color: var(--ink3);
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+    display: block;
+    text-align: center;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* ANALYZE BTN */
+  #analyze-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 14px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  #analyze-btn:hover:not(:disabled) { background: #2d2820; }
+  #analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border2); margin: 1.5rem 0; }
+
+  /* MAIN AREA */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    text-align: center;
+    color: var(--ink3);
+  }
+
+  .empty-state .big-icon {
+    font-size: 64px;
+    margin-bottom: 1.5rem;
+    opacity: 0.3;
+  }
+
+  .empty-state h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--ink2);
+    margin-bottom: 0.5rem;
+  }
+
+  /* RESULTS */
+  #results { display: none; }
+
+  .results-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+  }
+
+  .results-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  .results-title span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+  }
+
+  .chip {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink2);
+  }
+
+  .chip.info { background: #e6f1fb; color: #185fa5; border-color: #b5d4f4; }
+  .chip.success { background: var(--teal-light); color: var(--teal); border-color: #9fe1cb; }
+  .chip.warn { background: var(--amber-light); color: var(--amber); border-color: #fac775; }
+
+  /* CARDS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 0.75rem;
+  }
+
+  /* QUALITY METER */
+  .quality-num {
+    font-size: 2.5rem;
+    font-weight: 300;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .quality-bar-track {
+    height: 6px;
+    background: var(--border2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .quality-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--accent2));
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* DIAGNOSES */
+  .dx-list { list-style: none; }
+
+  .dx-item {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dx-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+
+  .dx-item.severity-normal::before { background: var(--teal); }
+  .dx-item.severity-mild::before { background: #b8a518; }
+  .dx-item.severity-moderate::before { background: var(--accent2); }
+  .dx-item.severity-severe::before { background: var(--accent); }
+  .dx-item.severity-critical::before { background: var(--red); }
+
+  .dx-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .dx-name {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .dx-confidence {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink2);
+  }
+
+  .dx-bar-track {
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .dx-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: width 1s ease;
+  }
+
+  .severity-normal .dx-bar-fill { background: var(--teal); }
+  .severity-mild .dx-bar-fill { background: #b8a518; }
+  .severity-moderate .dx-bar-fill { background: var(--accent2); }
+  .severity-severe .dx-bar-fill { background: var(--accent); }
+  .severity-critical .dx-bar-fill { background: var(--red); }
+
+  .dx-desc {
+    font-size: 12px;
+    color: var(--ink2);
+    line-height: 1.5;
+  }
+
+  .severity-badge {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  .sev-normal { background: var(--teal-light); color: var(--teal); }
+  .sev-mild { background: #fefbe6; color: #7a6e10; }
+  .sev-moderate { background: #fff0e6; color: #994d1a; }
+  .sev-severe { background: #fdeae6; color: #8c2a10; }
+  .sev-critical { background: var(--red-light); color: var(--red); }
+
+  /* FINDINGS / RECS */
+  .bullet-list { list-style: none; }
+
+  .bullet-list li {
+    padding: 8px 0 8px 20px;
+    position: relative;
+    font-size: 13px;
+    color: var(--ink2);
+    border-bottom: 1px solid var(--border2);
+  }
+
+  .bullet-list li:last-child { border-bottom: none; }
+
+  .bullet-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  /* DISCLAIMER */
+  .disclaimer-box {
+    background: var(--amber-light);
+    border: 1px solid #fac775;
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    font-size: 12px;
+    color: var(--amber);
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  /* LOADING */
+  #loading { display: none; }
+
+  .loading-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 1.5rem;
+  }
+
+  .pulse-ring {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--ink3);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+  /* HISTORY */
+  .history-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+    align-items: center;
+  }
+
+  .history-item:hover { background: var(--surface2); }
+
+  .history-thumb {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    background: var(--border2);
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .history-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .history-info { flex: 1; min-width: 0; }
+
+  .history-type {
+    font-size: 12px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .history-time {
+    font-size: 10px; color: var(--ink3); font-family: 'DM Mono', monospace;
+  }
+
+  /* ERROR */
+  .error-box {
+    background: var(--red-light);
+    border: 1px solid #f09595;
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    font-size: 13px;
+    color: var(--red);
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚕</div>
+    MedScan <em style="font-style:italic;opacity:0.7">AI</em>
+  </div>
+  <span class="header-badge">Powered by Claude Vision</span>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <span class="section-label">Upload Image</span>
+
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" id="file-input" accept="image/*">
+      <div class="upload-icon">📷</div>
+      <h3>Drop medical image here</h3>
+      <p>X-ray · MRI · CT · Ultrasound · Dermoscopy</p>
+      <p style="margin-top:6px;color:var(--ink3);font-size:11px">PNG, JPG, WEBP up to 10MB</p>
+    </div>
+
+    <div style="text-align:center;margin-bottom:1rem;font-size:12px;color:var(--ink3)">or paste a URL</div>
+
+    <div class="url-row">
+      <input type="text" id="url-input" placeholder="https://example.com/scan.jpg">
+      <button class="btn btn-ghost" id="url-load-btn">Load</button>
+    </div>
+
+    <button id="analyze-btn" disabled>
+      <span id="analyze-btn-text">Analyze Image</span>
+    </button>
+
+    <div id="error-box" class="error-box"></div>
+
+    <div id="preview-wrap">
+      <hr class="divider">
+      <span class="section-label">Preview</span>
+      <img id="preview-img" alt="Medical image preview">
+      <span id="preview-label" class="preview-label"></span>
+    </div>
+
+    <hr class="divider">
+
+    <span class="section-label">Recent Analyses</span>
+    <div id="history-list">
+      <div style="font-size:12px;color:var(--ink3);text-align:center;padding:1rem 0">
+        No analyses yet
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- EMPTY STATE -->
+    <div id="empty-state" class="empty-state">
+      <div class="big-icon">🔬</div>
+      <h2>AI Medical Imaging Analysis</h2>
+      <p style="max-width:360px;font-size:13px;margin-top:0.5rem">
+        Upload a medical image or paste a URL to receive AI-powered classification, findings, and diagnostic insights using Claude Vision.
+      </p>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading">
+      <div class="loading-center">
+        <div class="pulse-ring"></div>
+        <div class="loading-text" id="loading-msg">Analyzing image...</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results">
+      <div class="results-header">
+        <div>
+          <div class="results-title">
+            Analysis <span id="res-image-type">Result</span>
+          </div>
+          <div style="font-size:12px;color:var(--ink3);font-family:'DM Mono',monospace;margin-top:4px" id="res-time-stamp"></div>
+        </div>
+        <button class="btn btn-ghost" onclick="resetUI()" style="flex-shrink:0">New Analysis</button>
+      </div>
+
+      <div class="meta-chips" id="meta-chips"></div>
+
+      <div class="grid-2">
+        <!-- QUALITY -->
+        <div class="card">
+          <div class="card-title">Image Quality</div>
+          <div class="quality-num" id="res-quality">—</div>
+          <div class="quality-bar-track">
+            <div class="quality-bar-fill" id="res-quality-bar" style="width:0%"></div>
+          </div>
+          <div style="font-size:11px;color:var(--ink3)" id="res-quality-label">—</div>
+        </div>
+
+        <!-- TOP DX -->
+        <div class="card">
+          <div class="card-title">Primary Diagnosis</div>
+          <div id="res-top-dx" style="font-weight:600;font-size:14px;margin-bottom:6px">—</div>
+          <div id="res-top-conf" style="font-family:'DM Mono',monospace;font-size:24px;font-weight:300;margin-bottom:4px">—</div>
+          <div id="res-top-sev" style="font-size:12px;color:var(--ink3)">confidence</div>
+        </div>
+      </div>
+
+      <!-- DIAGNOSES -->
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">All Diagnoses</div>
+        <ul class="dx-list" id="res-dx-list"></ul>
+      </div>
+
+      <div class="grid-2">
+        <!-- FINDINGS -->
+        <div class="card">
+          <div class="card-title">Key Findings</div>
+          <ul class="bullet-list" id="res-findings"></ul>
+        </div>
+
+        <!-- RECOMMENDATIONS -->
+        <div class="card">
+          <div class="card-title">Recommendations</div>
+          <ul class="bullet-list" id="res-recs"></ul>
+        </div>
+      </div>
+
+      <!-- DISCLAIMER -->
+      <div class="disclaimer-box">
+        <span style="font-size:16px;flex-shrink:0">⚠</span>
+        <span id="res-disclaimer"></span>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API_KEY = null; // Handled by Anthropic's proxy in Claude.ai
+
+  const SYSTEM_PROMPT = `You are an expert medical imaging AI. Analyze the provided medical image in detail.
+Respond ONLY with valid JSON (no markdown, no backticks) with this exact structure:
+{
+  "image_type": "string (e.g. Chest X-ray, Brain MRI, Abdominal CT)",
+  "anatomical_region": "string",
+  "quality_score": number 0-100,
+  "findings": ["string",...],
+  "diagnoses": [
+    {
+      "condition": "string",
+      "confidence": number 0-100,
+      "severity": "Normal|Mild|Moderate|Severe|Critical",
+      "description": "string"
+    }
+  ],
+  "recommendations": ["string",...],
+  "disclaimer": "string",
+  "processing_time_ms": 0
+}
+Rank diagnoses by confidence descending. Include 1-4 diagnoses.`;
+
+  let currentImageData = null;
+  let currentMediaType = null;
+  let currentPreviewUrl = null;
+  let history = [];
+  let loadingMsgs = [
+    "Analyzing image...",
+    "Identifying structures...",
+    "Running differential diagnosis...",
+    "Generating findings...",
+  ];
+  let msgIdx = 0;
+  let msgInterval = null;
+
+  const fileInput = document.getElementById('file-input');
+  const urlInput = document.getElementById('url-input');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const uploadZone = document.getElementById('upload-zone');
+  const previewWrap = document.getElementById('preview-wrap');
+  const previewImg = document.getElementById('preview-img');
+  const previewLabel = document.getElementById('preview-label');
+  const errorBox = document.getElementById('error-box');
+
+  // Drag & drop
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+  document.getElementById('url-load-btn').addEventListener('click', () => {
+    const url = urlInput.value.trim();
+    if (!url) return;
+    loadFromUrl(url);
+  });
+
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('url-load-btn').click(); });
+
+  analyzeBtn.addEventListener('click', classify);
+
+  function handleFile(file) {
+    hideError();
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      const [header, b64] = dataUrl.split(',');
+      currentMediaType = header.match(/:(.*?);/)[1];
+      currentImageData = b64;
+      currentPreviewUrl = dataUrl;
+      showPreview(dataUrl, file.name);
+      enableAnalyze();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function loadFromUrl(url) {
+    hideError();
+    showLoading();
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      currentMediaType = blob.type || 'image/jpeg';
+      const ab = await blob.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      currentImageData = btoa(binary);
+      currentPreviewUrl = url;
+      showPreview(url, url.split('/').pop().split('?')[0]);
+      enableAnalyze();
+    } catch (err) {
+      showError('Could not load image from URL: ' + err.message);
+    } finally {
+      hideLoading();
+    }
+  }
+
+  function showPreview(src, name) {
+    previewWrap.style.display = 'block';
+    previewImg.src = src;
+    previewLabel.textContent = name;
+  }
+
+  function enableAnalyze() {
+    analyzeBtn.disabled = false;
+  }
+
+  function showLoading() {
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+    msgIdx = 0;
+    document.getElementById('loading-msg').textContent = loadingMsgs[0];
+    msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % loadingMsgs.length;
+      document.getElementById('loading-msg').textContent = loadingMsgs[msgIdx];
+    }, 2000);
+  }
+
+  function hideLoading() {
+    document.getElementById('loading').style.display = 'none';
+    if (msgInterval) { clearInterval(msgInterval); msgInterval = null; }
+  }
+
+  function showError(msg) {
+    errorBox.textContent = '⚠ ' + msg;
+    errorBox.style.display = 'block';
+  }
+
+  function hideError() {
+    errorBox.style.display = 'none';
+  }
+
+  async function classify() {
+    if (!currentImageData) return;
+    hideError();
+    showLoading();
+    analyzeBtn.disabled = true;
+    document.getElementById('analyze-btn-text').textContent = 'Analyzing...';
+
+    const startTime = Date.now();
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-opus-4-20250514',
+          max_tokens: 1500,
+          system: SYSTEM_PROMPT,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: currentMediaType,
+                  data: currentImageData
+                }
+              },
+              { type: 'text', text: 'Analyze this medical image and return the classification JSON.' }
+            ]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || `API error ${response.status}`);
+      }
+
+      const data = await response.json();
+      let raw = data.content[0].text.trim();
+      if (raw.startsWith('```')) {
+        raw = raw.split('```')[1];
+        if (raw.startsWith('json')) raw = raw.slice(4);
+      }
+      const result = JSON.parse(raw);
+      result.processing_time_ms = Date.now() - startTime;
+
+      renderResults(result);
+      addHistory(result);
+    } catch (err) {
+      hideLoading();
+      document.getElementById('empty-state').style.display = 'flex';
+      showError(err.message);
+    } finally {
+      analyzeBtn.disabled = false;
+      document.getElementById('analyze-btn-text').textContent = 'Analyze Image';
+    }
+  }
+
+  function renderResults(r) {
+    hideLoading();
+
+    document.getElementById('res-image-type').textContent = r.image_type || 'Result';
+    document.getElementById('res-time-stamp').textContent =
+      new Date().toLocaleString() + ' · ' + r.processing_time_ms + 'ms';
+
+    // Meta chips
+    const chips = document.getElementById('meta-chips');
+    chips.innerHTML = '';
+    const addChip = (text, cls) => {
+      const c = document.createElement('span');
+      c.className = 'chip ' + (cls || '');
+      c.textContent = text;
+      chips.appendChild(c);
+    };
+    addChip(r.image_type || 'Unknown type');
+    addChip(r.anatomical_region || 'Unknown region', 'info');
+    addChip('Quality: ' + r.quality_score + '/100', r.quality_score >= 70 ? 'success' : 'warn');
+    addChip(r.processing_time_ms + 'ms');
+
+    // Quality
+    document.getElementById('res-quality').textContent = r.quality_score;
+    document.getElementById('res-quality-bar').style.width = r.quality_score + '%';
+    document.getElementById('res-quality-label').textContent =
+      r.quality_score >= 85 ? 'Excellent' :
+      r.quality_score >= 70 ? 'Good' :
+      r.quality_score >= 50 ? 'Fair' : 'Poor';
+
+    // Top dx
+    const topDx = (r.diagnoses || [])[0] || {};
+    document.getElementById('res-top-dx').textContent = topDx.condition || '—';
+    document.getElementById('res-top-conf').textContent = (topDx.confidence || 0) + '%';
+    const topSevEl = document.getElementById('res-top-sev');
+    const sevClass = (topDx.severity || 'normal').toLowerCase();
+    topSevEl.innerHTML = `confidence · <span class="severity-badge sev-${sevClass}">${topDx.severity || '—'}</span>`;
+
+    // All diagnoses
+    const dxList = document.getElementById('res-dx-list');
+    dxList.innerHTML = '';
+    (r.diagnoses || []).forEach(dx => {
+      const sev = (dx.severity || 'normal').toLowerCase();
+      const li = document.createElement('li');
+      li.className = 'dx-item severity-' + sev;
+      li.innerHTML = `
+        <div class="dx-top">
+          <span class="dx-name">${dx.condition}<span class="severity-badge sev-${sev}">${dx.severity}</span></span>
+          <span class="dx-confidence">${dx.confidence}%</span>
+        </div>
+        <div class="dx-bar-track"><div class="dx-bar-fill" style="width:${dx.confidence}%"></div></div>
+        <div class="dx-desc">${dx.description}</div>
+      `;
+      dxList.appendChild(li);
+    });
+
+    // Findings
+    const findingsEl = document.getElementById('res-findings');
+    findingsEl.innerHTML = '';
+    (r.findings || []).forEach(f => {
+      const li = document.createElement('li');
+      li.textContent = f;
+      findingsEl.appendChild(li);
+    });
+
+    // Recommendations
+    const recsEl = document.getElementById('res-recs');
+    recsEl.innerHTML = '';
+    (r.recommendations || []).forEach(rec => {
+      const li = document.createElement('li');
+      li.textContent = rec;
+      recsEl.appendChild(li);
+    });
+
+    // Disclaimer
+    document.getElementById('res-disclaimer').textContent = r.disclaimer || '';
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  function addHistory(result) {
+    const item = {
+      id: Date.now(),
+      type: result.image_type,
+      region: result.anatomical_region,
+      topDx: (result.diagnoses || [])[0]?.condition,
+      time: new Date().toLocaleTimeString(),
+      previewSrc: currentPreviewUrl,
+      result
+    };
+    history.unshift(item);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const el = document.getElementById('history-list');
+    if (!history.length) {
+      el.innerHTML = '<div style="font-size:12px;color:var(--ink3);text-align:center;padding:1rem 0">No analyses yet</div>';
+      return;
+    }
+    el.innerHTML = '';
+    history.slice(0, 8).forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.onclick = () => renderResults(item.result);
+      div.innerHTML = `
+        <div class="history-thumb">
+          ${item.previewSrc ? `<img src="${item.previewSrc}" alt="">` : '🔬'}
+        </div>
+        <div class="history-info">
+          <div class="history-type">${item.type || 'Unknown'}</div>
+          <div class="history-time">${item.topDx || ''} · ${item.time}</div>
+        </div>
+      `;
+      el.appendChild(div);
+    });
+  }
+
+  function resetUI() {
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'flex';
+    currentImageData = null;
+    currentMediaType = null;
+    currentPreviewUrl = null;
+    analyzeBtn.disabled = true;
+    previewWrap.style.display = 'none';
+    fileInput.value = '';
+    urlInput.value = '';
+    hideError();
+  }
+</script>
+</body>
+</html>
